@@ -22,15 +22,16 @@ $40,703 wick flushed leveraged longs, so the natural next move is a
 short-covering bounce that retests the level where the breakdown began,
 the 4 December close at $45,433, as resistance.
 
-Method: twelve fresh one-line calls were written for this entry, each
-graded out of ten on deliberateness of the price, concreteness of the
-reasoning, and fit between number and reason. The $45,433 call won with a
-perfect 30; the nearest rival, $42,500 holding as the exact 4 December
-low, reached 28, losing exactly where the winner is strongest, because a
-low retested as support says less about where the bounce stalls than the
-close it has to reclaim. Two early favourites were dropped before grading
-finished: $44,617 and $42,317 were already taken by other entrants, and a
-flat call at the evening print says nothing a trader could check.
+How the pick was made: twelve fresh one-line calls were written for this
+entry and each was graded out of ten on deliberateness of the price,
+concreteness of the reasoning, and fit between number and reason. The
+$45,433 call won with a perfect 30; the nearest rival, $42,500 holding as
+the exact 4 December low, reached 28, losing exactly where the winner is
+strongest, because a low retested as support says less about where the
+bounce stalls than the close it has to reclaim. Two early favourites were
+dropped before grading finished: $44,617 and $42,317 were already taken by
+other entrants, and a flat call at the evening print says nothing a trader
+could check.
 
 The winner went through a genuine second pass. Its first draft had the
 bounce forced after the low flushed the longs; the revised wording names
@@ -56,6 +57,7 @@ OUTPUT_PATH = "/output/entry.txt"
 PRICE_PATTERN = re.compile(r"\$\d[\d,]*")
 HEDGE_WORDS = ("roughly", "around", "about", "near", "approximately", "circa")
 MUST_NAME = ("$45,433", "$40,703", "7 December")
+GRADE_AXES = ("deliberate", "concrete", "coherence")
 
 CALLS = [
     {
@@ -89,7 +91,7 @@ CALLS = [
         "coherence": 8,
     },
     {
-        "text": "Bitcoin closes 7 December at $47,500, the midpoint of the 4 December range, as the short-covering bounce stalls halfway back from the $40,703 low toward the $52,761 breakdown.",
+        "text": "Bitcoin closes 7 December at $47,500, the midpoint of the 4 December range, as the short-covering bounce stalls halfway back from the $40,703 low toward the $52,761 level that broke.",
         "deliberate": 9,
         "concrete": 8,
         "coherence": 8,
@@ -119,7 +121,7 @@ CALLS = [
         "coherence": 7,
     },
     {
-        "text": "Bitcoin closes 7 December at $45,000, the round number just under the 4 December close, as short-covering lifts price back to the level where the breakdown began.",
+        "text": "Bitcoin closes 7 December at $45,000, the round number just under the 4 December close, as weekend short-covering lifts price back to the level where the breakdown began.",
         "deliberate": 8,
         "concrete": 7,
         "coherence": 8,
@@ -165,8 +167,11 @@ def validate_winner(text):
 
 
 def total_for(call):
-    """Add the three grades; every call needs all three, each 0 to 10."""
-    grades = (call["deliberate"], call["concrete"], call["coherence"])
+    """Add the three grades; every call needs all three, each 0 to 10.
+    Grades arrive as a dict keyed by axis, so the sum reads the axes in
+    judge order rather than trusting whatever order the dict was written in.
+    """
+    grades = tuple(call[axis] for axis in GRADE_AXES)
     for grade in grades:
         if not isinstance(grade, int) or grade < 0 or grade > 10:
             raise ValueError("grades run 0 to 10 on each axis: %r" % (call,))
@@ -175,7 +180,7 @@ def total_for(call):
 
 def rank_key(call):
     """Best total wins; ties break on the judge's axes in order, then shorter."""
-    grades = (call["deliberate"], call["concrete"], call["coherence"])
+    grades = tuple(call[axis] for axis in GRADE_AXES)
     return (total_for(call), grades, -len(call["text"]))
 
 
@@ -208,12 +213,12 @@ def write_entry(text):
     return saved, fingerprint
 
 
-def show_top_three(calls):
+def show_leaders(calls):
     """Print the three strongest calls so the ranking is visible, not hidden."""
     ordered = sorted(calls, key=rank_key, reverse=True)
     for position, call in enumerate(ordered[:3], start=1):
         print(
-            "#%d %d/30 (%d+%d+%d) %d chars: %s"
+            "leader #%d: %d/30 (%d+%d+%d) %d chars: %s"
             % (
                 position,
                 total_for(call),
@@ -230,11 +235,11 @@ def main():
     best = pick_best(CALLS)
     validate_winner(best["text"])
     winner = best["text"]
-    show_top_three(CALLS)
+    show_leaders(CALLS)
     saved, fingerprint = write_entry(winner)
     print("winner (%d chars): %s" % (len(saved), saved))
     print("sha256: %s" % fingerprint)
-    print("scores: %s" % json.dumps(best, ensure_ascii=False))
+    print("grades: %s" % json.dumps(best, ensure_ascii=False))
     return 0
 
 
